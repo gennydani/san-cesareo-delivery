@@ -679,7 +679,7 @@
 
     function pickNewMission() {
         const sensiPickup = PICKUPS.find(x => /sensi/i.test(x.name || ''));
-  const p = (sensiPickup && Math.random() < 0.15)
+  const p = (sensiPickup && Math.random() < 0.13)
     ? sensiPickup
     : PICKUPS[Math.floor(Math.random() * PICKUPS.length)];
 
