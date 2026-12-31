@@ -1,0 +1,1258 @@
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>San Cesareo Delivery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14181f;
+      font-family: 'Inter', sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas#game {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #2c3e50;
+    }
+
+    /* Overlay screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(20, 24, 31, 0.78), rgba(10, 12, 16, 0.94));
+      backdrop-filter: blur(6px);
+      z-index: 40;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .title-glow {
+      text-shadow: 0 4px 20px rgba(245, 158, 11, 0.55);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-weight: 900;
+      padding: 14px 36px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255,255,255,0.25);
+      box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      font-size: 1.1rem;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    #mission-banner {
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    #mission-banner.deliver {
+      background: rgba(180, 83, 9, 0.9);
+      border-color: rgba(253, 224, 71, 0.65);
+    }
+
+    /* Toast ironico */
+    #toast {
+      position: absolute;
+      top: 150px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(220, 38, 38, 0.94);
+      color: #fff;
+      font-weight: 800;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 0.88rem;
+      max-width: 88vw;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+
+    #toast.good {
+      background: rgba(22, 163, 74, 0.94);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Minimappa */
+    #minimap-wrap {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 88px;
+      height: 66px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.85);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+
+    #minimap {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Controlli touch */
+    #touch-controls {
+      position: absolute;
+      inset: auto 0 16px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 18px;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* Tastini direzionali sinistra/destra */
+    .steer-btns {
+      pointer-events: auto;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .dir-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, background 0.08s ease;
+    }
+
+    .dir-btn.active,
+    .dir-btn:active {
+      transform: scale(0.92);
+      background: rgba(51, 65, 85, 0.95);
+      border-color: #facc15;
+    }
+
+    /* Pedali Gas / Retro */
+    .pedals {
+      pointer-events: auto;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .pedal-btn {
+      width: 72px;
+      height: 82px;
+      border-radius: 18px;
+      border: 2px solid rgba(255,255,255,0.28);
+      font-weight: 900;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, filter 0.08s ease;
+    }
+
+    .pedal-btn.active,
+    .pedal-btn:active {
+      transform: scale(0.92);
+      filter: brightness(1.18);
+    }
+
+    #btn-brake {
+      background: linear-gradient(180deg, #dc2626, #991b1b);
+      height: 68px;
+    }
+
+    #btn-gas {
+      background: linear-gradient(180deg, #16a34a, #15803d);
+    }
+
+    @media (max-width: 480px) {
+      .dir-btn { width: 62px; height: 62px; font-size: 1.35rem; }
+      .pedal-btn { width: 64px; height: 74px; }
+      #btn-brake { height: 62px; }
+      #minimap-wrap { width: 76px; height: 57px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Canvas principale -->
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <!-- Info in alto a sinistra -->
+      <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 max-w-[68vw]">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="hud-pill px-2 py-0.5 text-[11px] sm:text-xs font-black text-amber-400">
+            ⏱ <span id="time-val">120</span>s
+          </div>
+          <div class="hud-pill px-2 py-0.5 text-[11px] sm:text-xs font-black text-emerald-400">
+            € <span id="money-val">0</span>
+          </div>
+          <div class="hud-pill px-2 py-0.5 text-[11px] sm:text-xs font-black text-sky-300">
+            x<span id="combo-val">1</span>
+          </div>
+          <button id="btn-voice-test" type="button" class="hud-pill px-2 py-0.5 text-[11px] sm:text-xs font-black text-pink-300 pointer-events-auto cursor-pointer" aria-label="Test voce">
+            🔊
+          </button>
+        </div>
+
+        <!-- Banner missione -->
+        <div id="mission-banner" class="hud-pill px-2.5 py-1 text-[11px] sm:text-xs font-bold text-white leading-tight">
+          Ritira il tuo primo ordine!
+        </div>
+
+        <!-- Barra calore / integrità cibo -->
+        <div id="heat-wrap" class="hud-pill px-2.5 py-1 hidden">
+          <div class="flex justify-between text-[10px] font-bold mb-0.5">
+            <span>🔥 Calore / Integrità</span>
+            <span id="heat-pct">100%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+            <div id="heat-fill" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-100" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimappa -->
+      <div id="minimap-wrap">
+        <canvas id="minimap"></canvas>
+      </div>
+
+      <!-- Tachimetro -->
+      <div class="absolute bottom-[132px] right-4 hud-pill px-2.5 py-1 text-xs font-black text-slate-200">
+        <span id="speed-val">0</span> km/h
+      </div>
+    </div>
+
+    <!-- Messaggi toast -->
+    <div id="toast">Aho, attento!</div>
+
+    <!-- Controlli Touch -->
+    <div id="touch-controls">
+      <!-- Tastini Sinistra / Destra -->
+      <div class="steer-btns">
+        <button id="btn-left" class="dir-btn" type="button" aria-label="Sinistra">⬅</button>
+        <button id="btn-right" class="dir-btn" type="button" aria-label="Destra">➡</button>
+      </div>
+
+      <!-- Pedali Retro e Gas -->
+      <div class="pedals">
+        <button id="btn-brake" class="pedal-btn" type="button">
+          <span class="text-base">⬇</span>
+          <span>RETRO</span>
+        </button>
+        <button id="btn-gas" class="pedal-btn" type="button">
+          <span class="text-base">⬆</span>
+          <span>GAS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Schermata iniziale -->
+    <div id="start-screen" class="overlay">
+      <div class="max-w-md w-full bg-slate-900/85 border border-white/15 rounded-3xl p-6 shadow-2xl">
+        <div class="text-5xl mb-2">🛵🍕</div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-amber-400 title-glow mb-2">
+          San Cesareo Delivery
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base mb-5 leading-relaxed">
+          Sfreccia tra <strong class="text-white">Via Casilina</strong>, <strong class="text-white">Via Maremmana III</strong> e <strong class="text-white">Piazza Giulio Cesare</strong>. Ritira pizza, caffè e fritti dai locali del paese e consegna prima che si freddino!
+        </p>
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-300 mb-6 bg-slate-800/70 p-3 rounded-2xl border border-white/10">
+          <div><strong class="text-amber-300">Touch:</strong> 4 Tastini (⬅➡⬆⬇)</div>
+          <div><strong class="text-amber-300">PC:</strong> Frecce o WASD</div>
+          <div><strong class="text-emerald-300">Cerchio Verde:</strong> Ritira</div>
+          <div><strong class="text-amber-400">Cerchio Giallo:</strong> Consegna</div>
+        </div>
+        <button id="btn-start" class="btn-primary w-full" type="button">INIZIA IL TURNO</button>
+      </div>
+    </div>
+
+    <!-- Schermata fine partita -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="max-w-md w-full bg-slate-900/90 border border-white/15 rounded-3xl p-6 shadow-2xl">
+        <div class="text-5xl mb-2">🏁</div>
+        <h2 class="text-3xl font-black text-amber-400 mb-1">Turno Finito!</h2>
+        <p id="end-rank" class="text-sm font-bold text-emerald-300 mb-5">Leggenda della Casilina</p>
+
+        <div class="grid grid-cols-3 gap-2 mb-6">
+          <div class="bg-slate-800 rounded-2xl p-3 border border-white/10">
+            <div class="text-xs text-slate-400">Consegne</div>
+            <div id="end-deliveries" class="text-2xl font-black text-white">0</div>
+          </div>
+          <div class="bg-slate-800 rounded-2xl p-3 border border-white/10">
+            <div class="text-xs text-slate-400">Guadagno</div>
+            <div class="text-2xl font-black text-emerald-400">€<span id="end-money">0</span></div>
+          </div>
+          <div class="bg-slate-800 rounded-2xl p-3 border border-white/10">
+            <div class="text-xs text-slate-400">Max Combo</div>
+            <div class="text-2xl font-black text-sky-300">x<span id="end-combo">1</span></div>
+          </div>
+        </div>
+
+        <button id="btn-restart" class="btn-primary w-full" type="button">GIOCA ANCORA</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // EFFETTI SONORI (Web Audio API senza URL esterni)
+    // =========================================================================
+    const AudioFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      beep(freq = 440, dur = 0.1, type = 'sine', vol = 0.08) {
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+      },
+      pickup() {
+        this.beep(520, 0.08, 'triangle', 0.1);
+        setTimeout(() => this.beep(760, 0.12, 'triangle', 0.1), 80);
+      },
+      deliver() {
+        this.beep(587, 0.09, 'sine', 0.12);
+        setTimeout(() => this.beep(784, 0.09, 'sine', 0.12), 90);
+        setTimeout(() => this.beep(1046, 0.18, 'sine', 0.12), 180);
+      },
+      bump() {
+        this.beep(130, 0.16, 'sawtooth', 0.1);
+      },
+      lastVoiceTime: 0,
+      say(text, force = false) {
+        if (!('speechSynthesis' in window)) return;
+        const now = Date.now();
+        if (!force && now - this.lastVoiceTime < 2200) return;
+        this.lastVoiceTime = now;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'it-IT';
+          u.rate = 1.08;
+          u.pitch = 1.15;
+          u.volume = 0.95;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    };
+
+    // =========================================================================
+    // RIFERIMENTI DOM & CANVAS
+    // =========================================================================
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap');
+    const mctx = miniCanvas.getContext('2d');
+
+    const timeEl = document.getElementById('time-val');
+    const moneyEl = document.getElementById('money-val');
+    const comboEl = document.getElementById('combo-val');
+    const speedEl = document.getElementById('speed-val');
+    const missionBanner = document.getElementById('mission-banner');
+    const heatWrap = document.getElementById('heat-wrap');
+    const heatPct = document.getElementById('heat-pct');
+    const heatFill = document.getElementById('heat-fill');
+    const toastEl = document.getElementById('toast');
+
+    const startScreen = document.getElementById('start-screen');
+    const endScreen = document.getElementById('end-screen');
+    const endRank = document.getElementById('end-rank');
+    const endDeliveries = document.getElementById('end-deliveries');
+    const endMoney = document.getElementById('end-money');
+    const endCombo = document.getElementById('end-combo');
+
+    // =========================================================================
+    // CONFIGURAZIONE MONDO: SAN CESAREO
+    // =========================================================================
+    const WORLD_W = 2400;
+    const WORLD_H = 1800;
+    const SHIFT_DURATION = 120; // secondi
+
+    // Strade (x, y, w, h, nome)
+    const ROADS = [
+      // Orizzontali
+      { x: 0, y: 820, w: WORLD_W, h: 160, name: 'Via Casilina', orient: 'h' },
+      { x: 0, y: 260, w: WORLD_W, h: 120, name: 'Via Filippo Corridoni', orient: 'h' },
+      { x: 0, y: 1400, w: WORLD_W, h: 120, name: 'Via del Campo Sportivo', orient: 'h' },
+      // Verticali
+      { x: 340, y: 0, w: 120, h: WORLD_H, name: 'Via Maremmana III', orient: 'v' },
+      { x: 1120, y: 0, w: 140, h: WORLD_H, name: 'Piazza Giulio Cesare', orient: 'v' },
+      { x: 1880, y: 0, w: 120, h: WORLD_H, name: 'Viale Casello A1', orient: 'v' }
+    ];
+
+    // Edifici e locali reali di San Cesareo
+    const BUILDINGS = [
+      // Isolato alto sinistra
+      { x: 500, y: 80, w: 260, h: 140, color: '#8d6e63', roof: '#a1887f', label: 'Pasticceria PINO' },
+      { x: 800, y: 80, w: 270, h: 140, color: '#5d4037', roof: '#795548', label: 'SenSi' },
+      // Isolato alto destra
+      { x: 1310, y: 80, w: 260, h: 140, color: '#455a64', roof: '#607d8b', label: 'Piazza della Repubblica' },
+      { x: 1610, y: 80, w: 220, h: 140, color: '#6d4c41', roof: '#8d6e63', label: 'Residenze' },
+      // Isolato centro-sinistra sopra Casilina
+      { x: 500, y: 440, w: 250, h: 300, color: '#b45309', roof: '#d97706', label: 'San Cesareo Pizza' },
+      { x: 800, y: 440, w: 260, h: 300, color: '#0f766e', roof: '#14b8a6', label: 'Gelataro Pastry & Coffee' },
+      // Isolato centro-destra sopra Casilina
+      { x: 1310, y: 440, w: 250, h: 300, color: '#9a3412', roof: '#ea580c', label: 'Pizza Idea 2' },
+      { x: 1600, y: 440, w: 240, h: 300, color: '#374151', roof: '#4b5563', label: 'Giovannetti dal 1960' },
+      // Isolato centro-sinistra sotto Casilina
+      { x: 500, y: 1030, w: 260, h: 300, color: '#4338ca', roof: '#6366f1', label: 'Centro Comm. La Noce' },
+      { x: 800, y: 1030, w: 260, h: 300, color: '#65a30d', roof: '#84cc16', label: 'Bar "Pist & Acchio"' },
+      // Isolato centro-destra sotto Casilina
+      { x: 1310, y: 1030, w: 520, h: 300, color: '#334155', roof: '#475569', label: 'Parco & Case Via Casilina' },
+      // Lato ovest
+      { x: 60, y: 440, w: 230, h: 310, color: '#475569', roof: '#64748b', label: 'Via Maremmana Nord' },
+      { x: 60, y: 1030, w: 230, h: 310, color: '#7c2d12', roof: '#9a3412', label: 'Via Maremmana Sud' },
+      // Lato est
+      { x: 2050, y: 440, w: 290, h: 310, color: '#1e3a8a', roof: '#2563eb', label: 'Casello A1' },
+      { x: 2050, y: 1030, w: 290, h: 310, color: '#14532d', roof: '#166534', label: 'Campo Sportivo' }
+    ];
+
+    // Punti di Ritiro (Locali reali di San Cesareo)
+    const PICKUPS = [
+      { name: 'San Cesareo Pizza', item: 'Margherita & Supplì', x: 625, y: 830, emoji: '🍕' },
+      { name: 'Pizza Idea 2', item: 'Pala Romana Calda', x: 1435, y: 830, emoji: '🍕' },
+      { name: 'SenSi', item: 'Burger Gourmet', x: 930, y: 270, emoji: '🍔' },
+      { name: 'Pasticceria PINO', item: 'Caffè & Cornetto', x: 630, y: 270, emoji: '☕' },
+      { name: 'Gelataro Pastry & Coffee', item: 'Cappuccino & Bomba', x: 930, y: 830, emoji: '☕' },
+      { name: 'Giovannetti dal 1960', item: 'Fritti & Asporto', x: 1720, y: 830, emoji: '🍟' },
+      { name: 'Bar Pasticceria "Pist & Acchio"', item: 'Caffè al Pistacchio', x: 930, y: 970, emoji: '🥐' }
+    ];
+
+    // Punti di Consegna (Zone di San Cesareo)
+    const DROPOFFS = [
+      { name: 'Piazza Giulio Cesare', x: 1190, y: 600 },
+      { name: 'Piazza della Repubblica', x: 1440, y: 310 },
+      { name: 'Centro Comm. La Noce', x: 630, y: 970 },
+      { name: 'Casello A1 (Uscita)', x: 1940, y: 640 },
+      { name: 'Via del Campo Sportivo', x: 1940, y: 1460 },
+      { name: 'Via Maremmana III', x: 400, y: 1180 },
+      { name: 'Via Casilina Est', x: 2220, y: 900 },
+      { name: 'Via Casilina Ovest', x: 180, y: 900 }
+    ];
+
+    // Buche e dossi sulla strada
+    const HAZARDS = [
+      { x: 760, y: 900, r: 22, type: 'buca', msg: 'Buca sulla Casilina!' },
+      { x: 1560, y: 890, r: 24, type: 'buca', msg: 'Il caffè s’è rovesciato!' },
+      { x: 1190, y: 1220, r: 20, type: 'dosso', msg: 'Dosso traditore!' },
+      { x: 400, y: 580, r: 20, type: 'buca', msg: 'Aho, occhio alle ruote!' },
+      { x: 1320, y: 320, r: 22, type: 'dosso', msg: 'La pizza ha fatto un salto!' },
+      { x: 1940, y: 900, r: 24, type: 'buca', msg: 'Cratere al Casello A1!' },
+      { x: 860, y: 1460, r: 22, type: 'buca', msg: 'Buca clamorosa!' }
+    ];
+
+    // =========================================================================
+    // STATO DI GIOCO
+    // =========================================================================
+    let state = 'start'; // 'start' | 'playing' | 'gameover'
+    let shiftTime = SHIFT_DURATION;
+    let money = 0;
+    let deliveries = 0;
+    let combo = 1;
+    let maxCombo = 1;
+    let toastTimer = 0;
+    let hazardCooldown = 0;
+    let lateWarned = false;
+    let lastTime = 0;
+
+    // Giocatore (Scooter rosso)
+    const player = {
+      x: 1190,
+      y: 900,
+      angle: 0,
+      speed: 0,
+      maxSpeed: 215,
+      maxReverse: -105,
+      accel: 290,
+      brakeForce: 450,
+      friction: 190,
+      turnSpeed: 2.6,
+      radius: 16
+    };
+
+    // Missione corrente
+    const mission = {
+      phase: 'pickup', // 'pickup' | 'deliver'
+      pickup: null,
+      dropoff: null,
+      heat: 100,
+      timer: 30
+    };
+
+    // Traffico AI
+    const traffic = [];
+    const CAR_COLORS = ['#ef4444', '#3b82f6', '#eab308', '#e2e8f0', '#10b981', '#a855f7'];
+    function initTraffic() {
+      traffic.length = 0;
+      const lanes = [
+        { axis: 'x', y: 865, dir: -1, speed: 120 },
+        { axis: 'x', y: 935, dir: 1, speed: 135 },
+        { axis: 'x', y: 300, dir: 1, speed: 95 },
+        { axis: 'x', y: 1440, dir: -1, speed: 105 },
+        { axis: 'y', x: 380, dir: 1, speed: 95 },
+        { axis: 'y', x: 1165, dir: -1, speed: 110 },
+        { axis: 'y', x: 1215, dir: 1, speed: 105 },
+        { axis: 'y', x: 1920, dir: 1, speed: 115 }
+      ];
+      lanes.forEach((lane, i) => {
+        for (let k = 0; k < 2; k++) {
+          traffic.push({
+            axis: lane.axis,
+            x: lane.axis === 'x' ? ((k * 1200 + i * 270) % WORLD_W) : lane.x,
+            y: lane.axis === 'y' ? ((k * 900 + i * 210) % WORLD_H) : lane.y,
+            dir: lane.dir,
+            speed: lane.speed + Math.random() * 25,
+            color: CAR_COLORS[(i + k) % CAR_COLORS.length],
+            w: lane.axis === 'x' ? 46 : 26,
+            h: lane.axis === 'x' ? 26 : 46
+          });
+        }
+      });
+    }
+
+    // Input tastiera & touch
+    const keys = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    function bindTouchBtn(id, keyName) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const onDown = (e) => {
+        e.preventDefault();
+        AudioFX.init();
+        keys[keyName] = true;
+        btn.classList.add('active');
+      };
+      const onUp = (e) => {
+        e.preventDefault();
+        keys[keyName] = false;
+        btn.classList.remove('active');
+      };
+      btn.addEventListener('touchstart', onDown, { passive: false });
+      btn.addEventListener('touchend', onUp, { passive: false });
+      btn.addEventListener('touchcancel', onUp, { passive: false });
+      btn.addEventListener('mousedown', onDown);
+      window.addEventListener('mouseup', () => {
+        keys[keyName] = false;
+        btn.classList.remove('active');
+      });
+    }
+
+    bindTouchBtn('btn-gas', 'up');
+    bindTouchBtn('btn-brake', 'down');
+    bindTouchBtn('btn-left', 'left');
+    bindTouchBtn('btn-right', 'right');
+
+    // =========================================================================
+    // MISSIONI & STATO
+    // =========================================================================
+    function showToast(msg, isGood = false) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('good', isGood);
+      toastEl.classList.add('show');
+      toastTimer = 1.9;
+    }
+
+    function pickNewMission() {
+      const p = PICKUPS[Math.floor(Math.random() * PICKUPS.length)];
+      const d = DROPOFFS[Math.floor(Math.random() * DROPOFFS.length)];
+      mission.phase = 'pickup';
+      mission.pickup = p;
+      mission.dropoff = d;
+      mission.heat = 100;
+      mission.timer = 32;
+      lateWarned = false;
+      updateMissionUI();
+    }
+
+    function updateMissionUI() {
+      if (!mission.pickup || !mission.dropoff) return;
+      if (mission.phase === 'pickup') {
+        missionBanner.classList.remove('deliver');
+        missionBanner.textContent = `${mission.pickup.emoji} Ritira ${mission.pickup.item} da ${mission.pickup.name}`;
+        heatWrap.classList.add('hidden');
+      } else {
+        missionBanner.classList.add('deliver');
+        missionBanner.textContent = `📍 Consegna a ${mission.dropoff.name} (${Math.ceil(mission.timer)}s)`;
+        heatWrap.classList.remove('hidden');
+        heatPct.textContent = `${Math.round(mission.heat)}%`;
+        heatFill.style.width = `${mission.heat}%`;
+      }
+    }
+
+    function applyFoodDamage(amount, msg) {
+      AudioFX.bump();
+      showToast(msg, false);
+      const voiceLines = [
+        'Aho, ma che stai a fa’? Vai piano!',
+        'Occhio che sfasci tutto, aho!',
+        'Mannaggia la miseria, piano co’ ‘ste buche!'
+      ];
+      AudioFX.say(voiceLines[Math.floor(Math.random() * voiceLines.length)]);
+      if (mission.phase === 'deliver') {
+        mission.heat = Math.max(0, mission.heat - amount);
+        if (mission.heat <= 0) {
+          combo = 1;
+          showToast('Cibo ghiacciato! Si riparte.', false);
+          AudioFX.say('Mannaggia a te, è arrivata la pizza ghiacciata!', true);
+          pickNewMission();
+        }
+      }
+    }
+
+    function startGame() {
+      AudioFX.init();
+      AudioFX.say('Daje, partimo!', true);
+      state = 'playing';
+      shiftTime = SHIFT_DURATION;
+      money = 0;
+      deliveries = 0;
+      combo = 1;
+      maxCombo = 1;
+      hazardCooldown = 0;
+
+      player.x = 1190;
+      player.y = 900;
+      player.angle = 0;
+      player.speed = 0;
+
+      initTraffic();
+      pickNewMission();
+
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+      state = 'gameover';
+      endDeliveries.textContent = deliveries;
+      endMoney.textContent = money;
+      endCombo.textContent = maxCombo;
+
+      let rank = 'Apprendista della Casilina';
+      if (deliveries >= 8) rank = 'Leggenda di San Cesareo!';
+      else if (deliveries >= 5) rank = 'Re del Casello A1';
+      else if (deliveries >= 3) rank = 'Corriere Espresso';
+      endRank.textContent = rank;
+
+      endScreen.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+    document.getElementById('btn-voice-test').addEventListener('click', () => {
+      AudioFX.init();
+      AudioFX.say('Aho, se me senti è tutto pronto!', true);
+    });
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      miniCanvas.width = miniCanvas.clientWidth * dpr;
+      miniCanvas.height = miniCanvas.clientHeight * dpr;
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // =========================================================================
+    // UPDATE LOGICA DI GIOCO
+    // =========================================================================
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      // Timer turno
+      shiftTime -= dt;
+      if (shiftTime <= 0) {
+        shiftTime = 0;
+        timeEl.textContent = '0';
+        endGame();
+        return;
+      }
+
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) toastEl.classList.remove('show');
+      }
+      if (hazardCooldown > 0) hazardCooldown -= dt;
+
+      // Accelerazione / Freno / Retromarcia
+      if (keys.up) {
+        player.speed += player.accel * dt;
+      } else if (keys.down) {
+        if (player.speed > 10) {
+          player.speed -= player.brakeForce * dt;
+        } else {
+          player.speed -= player.accel * 0.72 * dt; // Marcia indietro
+        }
+      } else {
+        if (Math.abs(player.speed) < player.friction * dt) {
+          player.speed = 0;
+        } else {
+          player.speed -= Math.sign(player.speed) * player.friction * dt;
+        }
+      }
+
+      player.speed = Math.max(player.maxReverse, Math.min(player.maxSpeed, player.speed));
+
+      // Sterzata (Tastini touch o Tastiera)
+      const turnFactor = Math.min(1, Math.abs(player.speed) / 55) * (player.speed >= 0 ? 1 : -1);
+      if (keys.left) player.angle -= player.turnSpeed * turnFactor * dt;
+      if (keys.right) player.angle += player.turnSpeed * turnFactor * dt;
+
+      // Movimento scooter
+      const prevX = player.x;
+      const prevY = player.y;
+      player.x += Math.cos(player.angle) * player.speed * dt;
+      player.y += Math.sin(player.angle) * player.speed * dt;
+
+      // Limiti mappa
+      player.x = Math.max(player.radius, Math.min(WORLD_W - player.radius, player.x));
+      player.y = Math.max(player.radius, Math.min(WORLD_H - player.radius, player.y));
+
+      // Collisioni con edifici (con rimbalzo anti-incastro)
+      for (const b of BUILDINGS) {
+        if (
+          player.x + player.radius > b.x &&
+          player.x - player.radius < b.x + b.w &&
+          player.y + player.radius > b.y &&
+          player.y - player.radius < b.y + b.h
+        ) {
+          player.x = prevX;
+          player.y = prevY;
+          player.speed = player.speed >= 0 ? -Math.max(85, Math.abs(player.speed) * 0.45) : Math.max(85, Math.abs(player.speed) * 0.45);
+          if (hazardCooldown <= 0) {
+            hazardCooldown = 0.65;
+            applyFoodDamage(8, 'Aho, il muro!');
+          }
+          break;
+        }
+      }
+
+      // Collisioni con buche e dossi
+      if (hazardCooldown <= 0) {
+        for (const h of HAZARDS) {
+          const dist = Math.hypot(player.x - h.x, player.y - h.y);
+          if (dist < h.r + player.radius - 4) {
+            hazardCooldown = 1.0;
+            player.speed *= 0.6;
+            applyFoodDamage(12, h.msg);
+            break;
+          }
+        }
+      }
+
+      // Movimento e collisioni traffico
+      for (const car of traffic) {
+        if (car.axis === 'x') {
+          car.x += car.dir * car.speed * dt;
+          if (car.dir > 0 && car.x > WORLD_W + 60) car.x = -60;
+          if (car.dir < 0 && car.x < -60) car.x = WORLD_W + 60;
+        } else {
+          car.y += car.dir * car.speed * dt;
+          if (car.dir > 0 && car.y > WORLD_H + 60) car.y = -60;
+          if (car.dir < 0 && car.y < -60) car.y = WORLD_H + 60;
+        }
+
+        if (
+          Math.abs(player.x - car.x) < car.w / 2 + player.radius - 3 &&
+          Math.abs(player.y - car.y) < car.h / 2 + player.radius - 3
+        ) {
+          player.x = prevX;
+          player.y = prevY;
+          player.speed = player.speed >= 0 ? -90 : 90;
+          if (hazardCooldown <= 0) {
+            hazardCooldown = 0.85;
+            applyFoodDamage(14, 'Occhio al traffico!');
+          }
+        }
+      }
+
+      // Logica Missione (Ritiro / Consegna)
+      const target = mission.phase === 'pickup' ? mission.pickup : mission.dropoff;
+      if (target) {
+        const dist = Math.hypot(player.x - target.x, player.y - target.y);
+        if (mission.phase === 'pickup' && dist < 52) {
+          mission.phase = 'deliver';
+          mission.heat = 100;
+          mission.timer = 32;
+          lateWarned = false;
+          AudioFX.pickup();
+          showToast(`Preso! Vai a ${mission.dropoff.name}`, true);
+          AudioFX.say('Daje, corri che se fredda!', true);
+        } else if (mission.phase === 'deliver') {
+          mission.timer -= dt;
+          mission.heat = Math.max(0, mission.heat - dt * 2.2);
+
+          if (!lateWarned && mission.timer <= 10) {
+            lateWarned = true;
+            AudioFX.say('Aho, stai a fa’ tardi!');
+          }
+
+          if (dist < 56) {
+            const tip = Math.round((10 + mission.heat * 0.15) * combo);
+            money += tip;
+            deliveries += 1;
+            if (mission.heat >= 45) {
+              combo += 1;
+              maxCombo = Math.max(maxCombo, combo);
+              showToast(`Consegnato! +€${tip} (x${combo})`, true);
+              AudioFX.say('E daje, n’artra consegna fatta!', true);
+            } else {
+              combo = 1;
+              showToast(`Arrivata fredda! +€${tip}`, false);
+              AudioFX.say('Mannaggia a te, è arrivata la pizza fredda!', true);
+            }
+            AudioFX.deliver();
+            pickNewMission();
+          } else if (mission.timer <= 0 || mission.heat <= 0) {
+            combo = 1;
+            showToast('Tempo scaduto! Ordine perso.', false);
+            AudioFX.say('Mannaggia a te, troppo tardi!', true);
+            pickNewMission();
+          }
+        }
+      }
+
+      // Aggiorna HUD
+      timeEl.textContent = Math.ceil(shiftTime);
+      moneyEl.textContent = money;
+      comboEl.textContent = combo;
+      speedEl.textContent = Math.round(Math.abs(player.speed) * 0.35);
+      updateMissionUI();
+    }
+
+    // =========================================================================
+    // DISEGNO DEL MONDO
+    // =========================================================================
+    function drawWorld(now) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Sfondo verde erba / prato
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, vw, vh);
+
+      // Camera centrata sullo scooter
+      const camX = Math.max(0, Math.min(WORLD_W - vw, player.x - vw / 2));
+      const camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      // Prato base del mondo
+      ctx.fillStyle = '#2d4a3e';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Strade
+      for (const r of ROADS) {
+        // Asfalto
+        ctx.fillStyle = '#374151';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+
+        // Bordi marciapiede
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        // Linea tratteggiata centrale
+        ctx.save();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([22, 22]);
+        ctx.beginPath();
+        if (r.orient === 'h') {
+          ctx.moveTo(r.x, r.y + r.h / 2);
+          ctx.lineTo(r.x + r.w, r.y + r.h / 2);
+        } else {
+          ctx.moveTo(r.x + r.w / 2, r.y);
+          ctx.lineTo(r.x + r.w / 2, r.y + r.h);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Nome della via
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.42)';
+        ctx.font = '800 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (r.orient === 'h') {
+          ctx.fillText(r.name, r.x + 650, r.y + r.h / 2 - 28);
+          ctx.fillText(r.name, r.x + 1550, r.y + r.h / 2 - 28);
+        } else {
+          ctx.translate(r.x + r.w / 2, r.y + 620);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(r.name, 0, -28);
+        }
+        ctx.restore();
+      }
+
+      // Buche e dossi
+      for (const h of HAZARDS) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        if (h.type === 'buca') {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.roundRect(-h.r, -10, h.r * 2, 20, 6);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-h.r + 6, -10, 8, 20);
+          ctx.fillRect(h.r - 14, -10, 8, 20);
+        }
+        ctx.restore();
+      }
+
+      // Edifici con insegne dei locali molto visibili
+      for (const b of BUILDINGS) {
+        // Ombra
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(b.x + 8, b.y + 10, b.w, b.h);
+        // Parete
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        // Tetto
+        ctx.fillStyle = b.roof;
+        ctx.fillRect(b.x + 8, b.y + 8, b.w - 16, b.h - 16);
+
+        // Insegna luminosa ad alto contrasto per il nome del locale
+        ctx.save();
+        ctx.font = '900 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const maxLabelW = b.w - 24;
+        const textW = Math.min(ctx.measureText(b.label).width, maxLabelW);
+        const badgeW = textW + 22;
+        const badgeH = 30;
+        const cx = b.x + b.w / 2;
+        const cy = b.y + b.h / 2;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(cx - badgeW / 2, cy - badgeH / 2, badgeW, badgeH, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText(b.label, cx, cy, maxLabelW);
+        ctx.restore();
+      }
+
+      // Obiettivo corrente (cerchio pulsante verde o giallo)
+      const target = mission.phase === 'pickup' ? mission.pickup : mission.dropoff;
+      if (target) {
+        const pulse = 1 + Math.sin(now / 180) * 0.16;
+        ctx.save();
+        ctx.translate(target.x, target.y);
+        ctx.fillStyle = mission.phase === 'pickup' ? 'rgba(34,197,94,0.28)' : 'rgba(250,204,21,0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 44 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = mission.phase === 'pickup' ? '#22c55e' : '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 32 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = '24px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mission.phase === 'pickup' ? mission.pickup.emoji : '📍', 0, 0);
+        ctx.restore();
+      }
+
+      // Traffico
+      for (const car of traffic) {
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        // Ombra auto
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(-car.w / 2 + 3, -car.h / 2 + 4, car.w, car.h);
+        // Carrozzeria
+        ctx.fillStyle = car.color;
+        ctx.beginPath();
+        ctx.roundRect(-car.w / 2, -car.h / 2, car.w, car.h, 6);
+        ctx.fill();
+        // Parabrezza
+        ctx.fillStyle = '#0f172a';
+        if (car.axis === 'x') {
+          ctx.fillRect(-10, -car.h / 2 + 3, 20, car.h - 6);
+        } else {
+          ctx.fillRect(-car.w / 2 + 3, -10, car.w - 6, 20);
+        }
+        ctx.restore();
+      }
+
+      // Scooter rosso del giocatore (davanti e dietro ben riconoscibili)
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      // Fascio di luce dei fari anteriori
+      const lightGrad = ctx.createLinearGradient(16, 0, 62, 0);
+      lightGrad.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+      lightGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = lightGrad;
+      ctx.beginPath();
+      ctx.moveTo(16, -5);
+      ctx.lineTo(62, -20);
+      ctx.lineTo(62, 20);
+      ctx.lineTo(16, 5);
+      ctx.closePath();
+      ctx.fill();
+      // Ombra
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 20, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Corpo scooter affusolato verso il davanti
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-20, -9);
+      ctx.lineTo(10, -9);
+      ctx.quadraticCurveTo(22, -7, 22, 0);
+      ctx.quadraticCurveTo(22, 7, 10, 9);
+      ctx.lineTo(-20, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Bauletto termico posteriore arancione/giallo con striscia scura
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(-22, -8.5, 14, 17, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // Lucina rossa di stop sul retro
+      ctx.fillStyle = '#ff2a2a';
+      ctx.fillRect(-23.5, -4.5, 2.5, 9);
+      // Parabrezza anteriore azzurro
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.roundRect(10, -7, 5, 14, 2);
+      ctx.fill();
+      // Manubrio
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(8, -11);
+      ctx.lineTo(8, 11);
+      ctx.stroke();
+      // Casco pilota
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Visiera casco rivolta in avanti
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(2.8, 0, 3.6, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.fill();
+      // Faro anteriore giallo brillante
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.roundRect(18.5, -4, 3.5, 8, 1.5);
+      ctx.fill();
+      ctx.restore();
+
+      // Freccia direzionale verso l'obiettivo attorno allo scooter
+      if (target) {
+        const ang = Math.atan2(target.y - player.y, target.x - player.x);
+        const ax = player.x + Math.cos(ang) * 44;
+        const ay = player.y + Math.sin(ang) * 44;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = mission.phase === 'pickup' ? '#22c55e' : '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -6);
+        ctx.lineTo(-6, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Disegna Minimappa
+      drawMinimap(target);
+    }
+
+    function drawMinimap(target) {
+      const mw = miniCanvas.clientWidth;
+      const mh = miniCanvas.clientHeight;
+      const sx = mw / WORLD_W;
+      const sy = mh / WORLD_H;
+
+      mctx.clearRect(0, 0, mw, mh);
+      mctx.fillStyle = '#1e293b';
+      mctx.fillRect(0, 0, mw, mh);
+
+      mctx.fillStyle = '#475569';
+      for (const r of ROADS) {
+        mctx.fillRect(r.x * sx, r.y * sy, Math.max(2, r.w * sx), Math.max(2, r.h * sy));
+      }
+
+      if (target) {
+        mctx.fillStyle = mission.phase === 'pickup' ? '#22c55e' : '#facc15';
+        mctx.beginPath();
+        mctx.arc(target.x * sx, target.y * sy, 4, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      mctx.fillStyle = '#ef4444';
+      mctx.beginPath();
+      mctx.arc(player.x * sx, player.y * sy, 3.2, 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      drawWorld(now);
+      if (state === 'playing') {
+        requestAnimationFrame(loop);
+      }
+    }
+
+    // Disegno iniziale dietro la schermata di avvio
+    initTraffic();
+    pickNewMission();
+    drawWorld(0);
+  </script>
+</body>
+</html>
+```
