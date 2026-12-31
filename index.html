@@ -941,8 +941,9 @@
             const tip = Math.round((10 + mission.heat * 0.15) * combo);
             money += tip;
             deliveries += 1;
-            const timeGain = Math.min(22, 12 + Math.max(0, combo - 1) * 2);
-shiftTime = Math.min(120, shiftTime + timeGain);
+            const timeGain = Math.min(15, 7 + Math.max(0, combo - 1) * 2);
+shiftTime = Math.min(75, shiftTime + timeGain);
+            
             
             if (mission.heat >= 45) {
               combo += 1;
