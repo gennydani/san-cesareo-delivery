@@ -1301,7 +1301,7 @@ function startBgMusic() {
     osc.frequency.setValueAtTime(notes[step % notes.length], now);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.035, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.1, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
 
     osc.connect(gain);
