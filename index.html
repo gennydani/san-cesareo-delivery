@@ -677,7 +677,11 @@
     }
 
     function pickNewMission() {
-      const p = PICKUPS[Math.floor(Math.random() * PICKUPS.length)];
+        const sensiPickup = PICKUPS.find(x => /sensi/i.test(x.name || ''));
+  const p = (sensiPickup && Math.random() < 0.15)
+    ? sensiPickup
+    : PICKUPS[Math.floor(Math.random() * PICKUPS.length)];
+
       const d = DROPOFFS[Math.floor(Math.random() * DROPOFFS.length)];
       mission.phase = 'pickup';
       mission.pickup = p;
