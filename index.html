@@ -250,7 +250,17 @@
       .pedal-btn { width: 64px; height: 74px; }
       #btn-brake { height: 62px; }
       #minimap-wrap { width: 76px; height: 57px; }
-    }
+    }html, body, #game-wrap {
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+}
+
+/* Alza i controlli touch sopra la barra di navigazione Android */
+[class*="control"], [class*="touch"], [class*="pad"], [id*="control"], [id*="touch"], [id*="pad"] {
+  bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+  padding-bottom: env(safe-area-inset-bottom) !important;
+}
+    
   </style>
 </head>
 <body>
