@@ -908,6 +908,8 @@
           AudioFX.pickup();
           showToast(`Preso! Vai a ${mission.dropoff.name}`, true);
           AudioFX.say('Daje, corri che se fredda!', true);
+          AudioFX.say('Ritiro da ' + mission.pickup.name, true);
+          
         } else if (mission.phase === 'deliver') {
           mission.timer -= dt;
           mission.heat = Math.max(0, mission.heat - dt * 2.2);
@@ -1261,6 +1263,15 @@
     initTraffic();
     pickNewMission();
     drawWorld(0);
+    function annunciaLocaleRitiro(nomeLocale) {
+  if (!("speechSynthesis" in window) || !nomeLocale) return;
+  try {
+    const u = new SpeechSynthesisUtterance("Ritiro da " + nomeLocale);
+    u.lang = "it-IT";
+    window.speechSynthesis.speak(u);
+  } catch (_) {}
+    }
+    
   </script>
 </body>
 </html>
