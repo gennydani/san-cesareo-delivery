@@ -938,25 +938,13 @@
               AudioFX.say('Mannaggia a te, è arrivata la pizza fredda!', true);
             }
             AudioFX.deliver();
-            const timeBonus = Math.max(0, Math.round(mission.timer * 0.5));
-money += timeBonus;
-shiftTime = Math.min(180, shiftTime + Math.round(mission.timer * 0.25));
-showToast(`Bonus tempo: +${timeBonus}€`, true);
-            
             pickNewMission();
           } else if (mission.timer <= 0 || mission.heat <= 0) {
-            
-          if (mission.timer <= 0) {
-  state = 'gameover';
-  AudioFX.say('Tempo scaduto! Game over.', true);
-  showToast('Tempo scaduto!', false);
-  return;
-}
-combo = 1;
-showToast('Ordine perso!', false);
-AudioFX.say('Mannaggia a te, è arrivata fredda!', true);
-pickNewMission();
-
+            combo = 1;
+            showToast('Tempo scaduto! Ordine perso.', false);
+            AudioFX.say('Mannaggia a te, troppo tardi!', true);
+            pickNewMission();
+          }
         }
       }
 
