@@ -730,6 +730,8 @@
       AudioFX.say(voiceLines[Math.floor(Math.random() * voiceLines.length)]);
       if (mission.phase === 'deliver') {
         mission.heat = Math.max(0, mission.heat - amount);
+            shiftTime = Math.max(0, shiftTime - (amount >= 14 ? 3 : 1));
+        
         if (mission.heat <= 0) {
           combo = 1;
           showToast('Cibo ghiacciato! Si riparte.', false);
